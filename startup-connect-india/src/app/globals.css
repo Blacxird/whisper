@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+/* === Tailwind v4 theme: map CSS vars to design tokens === */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
+/* === Light mode CSS variables === */
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.13 0.028 260.17);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.13 0.028 260.17);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.13 0.028 260.17);
+  --primary: oklch(0.55 0.22 264.5);
+  --primary-foreground: oklch(0.985 0.01 264.5);
+  --secondary: oklch(0.97 0.01 264.5);
+  --secondary-foreground: oklch(0.22 0.025 264.5);
+  --muted: oklch(0.97 0.01 264.5);
+  --muted-foreground: oklch(0.55 0.02 264.5);
+  --accent: oklch(0.97 0.01 264.5);
+  --accent-foreground: oklch(0.22 0.025 264.5);
+  --destructive: oklch(0.63 0.22 29.2);
+  --destructive-foreground: oklch(0.985 0.01 264.5);
+  --border: oklch(0.9 0.02 264.5);
+  --input: oklch(0.9 0.02 264.5);
+  --ring: oklch(0.55 0.22 264.5);
+  --radius: 0.5rem;
+}
+
+/* === Dark mode CSS variables === */
+.dark {
+  --background: oklch(0.145 0.028 260.17);
+  --foreground: oklch(0.985 0.01 264.5);
+  --card: oklch(0.145 0.028 260.17);
+  --card-foreground: oklch(0.985 0.01 264.5);
+  --popover: oklch(0.145 0.028 260.17);
+  --popover-foreground: oklch(0.985 0.01 264.5);
+  --primary: oklch(0.65 0.22 264.5);
+  --primary-foreground: oklch(0.22 0.025 264.5);
+  --secondary: oklch(0.25 0.025 264.5);
+  --secondary-foreground: oklch(0.985 0.01 264.5);
+  --muted: oklch(0.25 0.025 264.5);
+  --muted-foreground: oklch(0.65 0.02 264.5);
+  --accent: oklch(0.25 0.025 264.5);
+  --accent-foreground: oklch(0.985 0.01 264.5);
+  --destructive: oklch(0.45 0.22 29.2);
+  --destructive-foreground: oklch(0.985 0.01 264.5);
+  --border: oklch(0.25 0.025 264.5);
+  --input: oklch(0.25 0.025 264.5);
+  --ring: oklch(0.55 0.22 264.5);
+}
+
+/* === Base styles === */
+@layer base {
+  * {
+    border-color: var(--border);
+    box-sizing: border-box;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+}
+
+/* === Custom utility classes === */
+@layer utilities {
+  .gradient-brand {
+    background: linear-gradient(135deg, oklch(0.55 0.22 264.5) 0%, oklch(0.48 0.24 292) 100%);
+  }
+
+  .gradient-hero {
+    background: linear-gradient(135deg, oklch(0.97 0.015 264.5) 0%, oklch(0.97 0.015 292) 50%, oklch(0.98 0.01 0) 100%);
+  }
+
+  .text-gradient {
+    background: linear-gradient(135deg, oklch(0.55 0.22 264.5) 0%, oklch(0.48 0.24 292) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .card-hover {
+    transition: all 0.2s ease;
+  }
+
+  .card-hover:hover {
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    transform: translateY(-2px);
+  }
+
+  .glass {
+    backdrop-filter: blur(12px);
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+}
