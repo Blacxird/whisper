@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign Up - Blacxird OS</title><link rel="stylesheet" href="/style.css"></head><body>
+<header><a class="logo" href="/">Blacxird</a><nav><a href="/login">Sign In</a><a class="btn" href="/signup">Join the Network</a></nav></header>
+<div class="auth"><h1>Create account</h1><p class="s">Join the ecosystem today</p>
+<form id="f"><label>Full Name</label><input name="name" required><label>Email</label><input name="email" type="email" required>
+<label>Password (min 8)</label><input name="password" type="password" minlength="8" required><label>I am a...</label>
+<select name="role"><option>founder</option><option>manufacturer</option><option>investor</option></select>
+<button class="btn">Create Account</button><div class="err" id="e"></div></form><p>Already have an account? <a href="/login">Log in</a></p></div>
+<script src="/auth.js" data-mode="signup"></script>
+<footer><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:hello@blacxird.in">hello@blacxird.in</a></footer>
+</body></html>
