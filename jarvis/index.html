@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis for Blacxird</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: two-pane console. Left = searchable library of every artifact grouped by project. Right = Jarvis chat with persistent memory. */
+:root{
+  --bg:#0c1117; --panel:#121923; --panel2:#18212d; --line:#243142;
+  --text:#e6edf5; --muted:#8a9bb0; --accent:#ffb020; --accent-ink:#1a1204; --ok:#4cd28a; --bad:#ff6b5e;
+  --display:'Chakra Petch',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.55 var(--body);display:flex;flex-direction:column}
+a{color:var(--accent);text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.mark{width:34px;height:34px;border:2px solid var(--accent);border-radius:50%;display:grid;place-items:center;flex:none}
+.mark i{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+h1{font:600 20px/1 var(--display);letter-spacing:.14em;margin:0;text-transform:uppercase}
+.sub{color:var(--muted);font:12px var(--mono);margin-top:4px}
+.stats{margin-left:auto;display:flex;gap:18px;font:12px var(--mono);color:var(--muted)}
+.stats b{color:var(--text);font-weight:500}
+#libBtn{display:none;margin-left:auto;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 12px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:340px 1fr}
+aside{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;min-width:0}
+.search{padding:12px;border-bottom:1px solid var(--line)}
+.search input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 11px;color:var(--text);font:14px var(--body)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);max-height:132px;overflow:auto}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font:12px var(--mono);color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#list{flex:1;overflow:auto;padding:6px 0;min-height:0}
+.item{display:block;padding:8px 14px;text-decoration:none;color:var(--text);border-left:3px solid transparent}
+.item:hover{background:var(--panel2);border-left-color:var(--accent)}
+.item span{display:block;font:11px var(--mono);color:var(--muted);margin-top:1px}
+.item .t{display:inline;font:500 14px/1.35 var(--body);color:var(--text)}
+.empty{padding:20px 14px;color:var(--muted)}
+section.chat{display:flex;flex-direction:column;min-height:0;min-width:0}
+#log{flex:1;overflow:auto;padding:22px 20px;display:flex;flex-direction:column;gap:16px}
+.msg{max-width:760px;width:100%}
+.who{font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.msg.jarvis .who{color:var(--accent)}
+.bubble{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end}
+.msg.user .bubble{background:var(--panel2)}
+.bubble p{margin:0 0 .6em}.bubble p:last-child{margin:0}
+.bubble ul,.bubble ol{margin:.3em 0 .6em;padding-left:1.3em}
+.bubble code{font:13px var(--mono);background:var(--bg);padding:1px 5px;border-radius:4px}
+.tool{font:12px var(--mono);color:var(--ok);margin-top:6px}
+.sugs{display:flex;flex-wrap:wrap;gap:8px;max-width:760px}
+.sug{background:transparent;border:1px solid var(--line);border-radius:8px;padding:7px 12px;text-align:left;color:var(--text);font-size:13px}
+.sug:hover{border-color:var(--accent);color:var(--accent)}
+form{display:flex;gap:10px;padding:14px 20px;border-top:1px solid var(--line);background:var(--panel)}
+textarea{flex:1;resize:none;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:15px/1.4 var(--body);max-height:140px}
+.send{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:0 20px;font:600 14px var(--display);letter-spacing:.08em;text-transform:uppercase}
+.send:disabled{opacity:.5;cursor:default}
+.tools{display:flex;gap:14px;padding:0 20px 10px;background:var(--panel);font:12px var(--mono);color:var(--muted)}
+.tools button{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;max-width:560px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:#000a}
+dialog li{margin:6px 0}
+dialog .row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.x{background:none;border:1px solid var(--line);border-radius:6px;padding:0 8px;color:var(--bad);flex:none}
+.dots::after{content:'';display:inline-block;width:1.2em;animation:d 1s steps(4) infinite;overflow:hidden;vertical-align:bottom}
+@keyframes d{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+@media (max-width:820px){
+  main{grid-template-columns:1fr;position:relative}
+  aside{display:none;position:absolute;inset:0;z-index:5}
+  aside.open{display:flex}
+  #libBtn{display:block}.stats{display:none}
+  #log{padding:16px}form{padding:12px 16px}.tools{padding:0 16px 10px}
+}
+@media (prefers-reduced-motion:reduce){.dots::after{animation:none;content:'...'}}
+</style>
+</head>
+<body>
+<header>
+  <div class="mark" aria-hidden="true"><i></i></div>
+  <div><h1>Jarvis</h1><div class="sub">for Blacxird · master memory of every artifact</div></div>
+  <div class="stats"><span><b id="nArt">0</b> artifacts</span><span><b id="nProj">0</b> projects</span><span><b id="nMem">0</b> memories</span></div>
+  <button id="libBtn" type="button">Library</button>
+</header>
+<main>
+  <aside id="side" aria-label="Artifact library">
+    <div class="search"><input id="q" type="search" placeholder="Search all artifacts" aria-label="Search artifacts" autocomplete="off"></div>
+    <div class="chips" id="chips"></div>
+    <div id="list"></div>
+  </aside>
+  <section class="chat">
+    <div id="log" aria-live="polite"></div>
+    <div class="tools"><button type="button" id="memBtn">View memory</button><button type="button" id="clearBtn">Clear chat</button><span id="status"></span></div>
+    <form id="f">
+      <textarea id="in" rows="1" placeholder="Ask Jarvis, or say “remember that…”" aria-label="Message Jarvis"></textarea>
+      <button class="send" id="go" type="submit">Send</button>
+    </form>
+  </section>
+</main>
+<dialog id="memDlg"><div class="row"><h2 style="font:600 18px var(--display);margin:0">What I remember</h2><button class="x" id="memClose" type="button" aria-label="Close">×</button></div><ul id="memList"></ul></dialog>
+
+<script id="catalog" type="application/json">[["Portable VAWT Challenge Poster", "Design", "2026-12-04", "EkfZ2q4Y4baNK6L8s9mYR2", "Wind (VAWT / BWC)"], ["Offer Letter – Madhu Leka, Electronics & Automation Intern", "Docs", "2026-12-04", "JoojUPgtndUwCPt14SfDuN", "Startup Hub / Makerspace"], ["QT-000028 hot-fire rig: CFD and FEA report", "Docs", "2026-12-04", "V5aSqM3yahjA2d3i83ZLk6", "Hot-fire / Nozzle rigs"], ["Built by Students - Join Makerspace card", "Design", "2026-12-04", "X58jSkCU8QBPREfwcJTARy", "Startup Hub / Makerspace"], ["Blacxird website and social audit – 4 Dec 2026", "Docs", "2026-12-04", "5RuDH7BKZYC4pe7ChRKvGB", "Website & SEO"], ["Bapsule — Premium Homepage", "Page", "2026-12-04", "CZVchbGxEJ3qprXCiXH69H", "Bapsule"], ["Blacxird website: review copy with corrected page content", "Page", "2026-12-04", "So1VHDqjU9LYxXtykViQf5", "Website & SEO"], ["Blacxird website: page-by-page content specification", "Docs", "2026-12-03", "1eWP2ZkcsagiwwTVTohoLs", "Website & SEO"], ["Blacxird Cash Check", "Data", "2026-11-23", "9Pjd1NDU26tUVSfbQTmfG9", "Finance & Quotes"], ["Morning Brief", "Page", "2026-12-04", "EVQaqaqkiLrEYRYB5j9xZE", "Morning Briefs"], ["Startup Watch – Tamil Nadu & India | Blacxird", "Page", "2026-12-04", "HFNt3w3bH18vZDMLiRvysZ", "Startup Hub / Makerspace"], ["Piezo Staircase Concept", "Page", "2026-12-03", "69VUZFdqgD5kRQVC5FPfmz", "Concepts & Misc"], ["Blacxird: new site, all pages (preview)", "Page", "2026-12-03", "1Z9dVXwccZjWm73jHaobgY", "Concepts & Misc"], ["Hot-fire rig BOM and procurement list", "Sheets", "2026-11-27", "Giozp8yVZFZzDNVGWEqS4a", "Hot-fire / Nozzle rigs"], ["TELURE KIT A1 Presentation Boards", "Design", "2026-11-25", "VoMrKRyrhvT2ieyHYERfZt", "TELURE KIT"], ["Morning Brief", "Page", "2026-12-03", "1qNGUQAkYvwT99RAiY9o4t", "Morning Briefs"], ["Blacxird – Meta Ad Banner for Architects", "Design", "2026-12-02", "QaVMsUGcxo59kyJrZCin4M", "Marketing & Posters"], ["Morning Brief 2 December", "Page", "2026-12-02", "U9DexjFYjF3dcp2iVobAx1", "Morning Briefs"], ["Mr. Coach v3.2-B rev E: 30–40 ft throw, design and FEA update", "Docs", "2026-11-22", "2nDCdEw4ZP7rdSKY7qRpvS", "Mr. Coach"], ["Morning Brief 1 December", "Page", "2026-12-01", "55bcmsmzjk9Lc3nGdWGkwA", "Morning Briefs"], ["Blacxird Startup Hub: Membership Plans v2", "Docs", "2026-11-30", "UPTtgkkk9RzFbcsFwkpAwR", "Startup Hub / Makerspace"], ["Blacxird Startup Hub: Pay-per-Hour Use Terms", "Docs", "2026-11-30", "STmQmVCCr1CFTA9zTQCQvq", "Startup Hub / Makerspace"], ["Blacxird Startup Hub: Membership Agreement and Safety Undertaking", "Docs", "2026-11-30", "L1d86sFMgaQZwMY2sCwsCY", "Startup Hub / Makerspace"], ["Hot-fire rig concept", "Page", "2026-11-30", "Cge2V1FP5DRGbfojg1q4k2", "Hot-fire / Nozzle rigs"], ["TELURE KIT · Client Discussion", "Slides", "2026-11-30", "Sx3bn1r3SWBQMfdGQ9w3Kc", "TELURE KIT"], ["Blacxird poster: Fabrication for Architects & Interior Designers", "Design", "2026-11-30", "PCKHBviXEwNp2NMXWnyGc4", "Marketing & Posters"], ["HDFC account 5562: all credits and debits", "Data", "2026-11-30", "PBjP5nLy5ByXmCwi6fbGaN", "Finance & Quotes"], ["Blacxird - 25-Day Prototype Offer Sheet", "Design", "2026-11-30", "SoRkQQnGotU4UarQwnP7RD", "Concepts & Misc"], ["E-Scooter production concept model: BOM Rev A", "Sheets", "2026-11-30", "D6bEpFPw4tekHkPKRC4A6f", "Scooter / E-mobility"], ["Article 14 Prototype Chassis BOM", "Sheets", "2026-11-30", "1cZTfzafEhwvxXYk21cevA", "Scooter / E-mobility"], ["Mr Coach Screws, Nuts and Electronics", "Sheets", "2026-11-30", "RY4aVyMGY28PegxzTvYHws", "Mr. Coach"], ["LinkedIn Lead Generation Plan — Blacxird Industries", "Docs", "2026-11-30", "LudubDwLRNsceuHWzp7qrY", "Marketing & Posters"], ["Blacxird Operations Dashboard", "Data", "2026-11-30", "BJzbAwu2zd93dwENRzKbWo", "Finance & Quotes"], ["Blacxird Cash Sprint – Lead Tracker", "Sheets", "2026-11-22", "6dWRczRMDZUXqPFZvymiSN", "Marketing & Posters"], ["Morning Brief 30 Nov", "Page", "2026-11-30", "UCRiZTZmg6tQnGvk3GQBV6", "Morning Briefs"], ["Mr Coach rev H BOM", "Sheets", "2026-11-28", "RrRmeofGRma6GwC4nwgh5u", "Mr. Coach"], ["Blacxird Prototype Bootcamp: Program and Founder Talk", "Docs", "2026-11-28", "SS5mL1pRWbNfJJsr3Hskg5", "Startup Hub / Makerspace"], ["Mr. Coach Rev H Simulation", "Page", "2026-11-28", "DCrueuB93zHREKBn6K1bNE", "Mr. Coach"], ["QT-000028 Rev 1 – Bill of materials", "Sheets", "2026-11-27", "5CAeAs6APLudgYG9DSUmaA", "Hot-fire / Nozzle rigs"], ["Quotation QT-000028 Rev 1 — Cold-flow + hot-fire trial rig", "Docs", "2026-11-27", "E8KFCkN4qdVyGsTWAu9Fs3", "Hot-fire / Nozzle rigs"], ["Morning Brief", "Page", "2026-11-27", "LHoqgFPTsc5GkzEsHbskoY", "Morning Briefs"], ["Electric Scooter — A1 presentation boards (Exo-rail shell, black and billboard yellow)", "Design", "2026-11-27", "HJTLVTXSMrp87NMsm93ATz", "Scooter / E-mobility"], ["Mr. Coach v3.2-B rev D · FEA and Life Cycle Analysis", "Docs", "2026-11-21", "64CMgP81zdzxJ1W7F7ndFP", "Mr. Coach"], ["DOOM E-Rider Poster", "Design", "2026-11-26", "UNa9Da89fazhzmZia5LpQy", "Scooter / E-mobility"], ["TELURE KIT Landscape Boards", "Design", "2026-11-26", "HDndCVFtUuK3T5daAiaVB8", "TELURE KIT"], ["Blacxird Portfolio Template Themes", "Design", "2026-11-26", "Htu94uTcrZ8reCRRCU7wTi", "Concepts & Misc"], ["TELURE KIT Client Presentation Boards", "Design", "2026-11-26", "FMgK1bLjWoy3Kottkz3Rfh", "TELURE KIT"], ["Blacxird A1 Board Theme Samples", "Design", "2026-11-26", "H9wHccZoqgRkvkhCipdFKt", "Concepts & Misc"], ["Cold-flow nozzle concept", "Page", "2026-11-26", "GM5fDyNzLwdFMNUPFZmBZT", "Hot-fire / Nozzle rigs"], ["Quotation – Cold-flow nozzle demonstrator, ₹36,500", "Docs", "2026-11-26", "NTk7sXr5psUkB7Arjsh87j", "Hot-fire / Nozzle rigs"], ["Estimate quote – Cold-flow nozzle demonstrator", "Docs", "2026-11-26", "JrebtiUXFV8ZGTzEbiXsmi", "Hot-fire / Nozzle rigs"], ["Nozzle demonstrator – BOM, outsourcing & RFQs", "Sheets", "2026-11-26", "Mby1Bgj8QAxE66y9HNAtfb", "Hot-fire / Nozzle rigs"], ["Nozzle demonstrator concept", "Page", "2026-11-26", "4tyuzkhnKGaGcNE3EDaCY3", "Hot-fire / Nozzle rigs"], ["TN Colleges to Approach as Prototyping & Manufacturing Partner (District-wise)", "Docs", "2026-11-26", "8mbW5YLqWPkU2KguDa5xf6", "Finance & Quotes"], ["Morning Brief 26 Nov", "Page", "2026-11-26", "V5uPZtNroiS1jAQCAYZGUs", "Morning Briefs"], ["Blacxird Blog Calendar — 22 Nov to 21 Dec 2026", "Sheets", "2026-11-22", "F6qr1WkZEmovyr4Zka6oei", "Website & SEO"], ["Electrolysis Ethanol Demonstrator", "Page", "2026-11-25", "Bt81Fmc2BiGELFejUbCKx2", "Hot-fire / Nozzle rigs"], ["Electric Scooter SOP Manual: Fabrication and Assembly (V1 and V2, Rev B)", "Docs", "2026-11-25", "F1SDaxv2ZJVSc67QRvN4uo", "Scooter / E-mobility"], ["DPIIT Recognition – Detailed Application Draft – Blacxird Industries", "Docs", "2026-11-25", "Xv2kKnYiruY7wtWRCC8FxV", "Startup Hub / Makerspace"], ["DPIIT Startup Recognition – Blacxird Industries (Draft)", "Docs", "2026-11-25", "V8dsQkxxWbtZqZmY15Ggy2", "Startup Hub / Makerspace"], ["Electric Scooter BOM - V1 and V2 (Rev B)", "Sheets", "2026-11-25", "9iwKg73Bq7yXPma51Nie2r", "Scooter / E-mobility"], ["Morning Brief 25 Nov", "Page", "2026-11-25", "Xr32ZcRa6fCGrqy83zbbtg", "Morning Briefs"], ["Blacxird homepage: Builds section preview", "Page", "2026-11-24", "DcXfRg5uzLfG9v5B52WTXv", "Website & SEO"], ["36V E-Scooter Concept V1", "Page", "2026-11-24", "LDNCVHDNj9EGW9hSRYouUA", "Scooter / E-mobility"], ["Four-Wheel Scooter Concept V2", "Page", "2026-11-24", "5yHyP2ukwd38jkXBGtC7Vw", "Scooter / E-mobility"], ["TELURE KIT 3D Concept", "Page", "2026-11-24", "DYEv9dMpGeBhuCHKbQjdQS", "TELURE KIT"], ["TELURE KIT BOM", "Sheets", "2026-11-24", "Goo4fQEJ2LTypzFacdnq8N", "TELURE KIT"], ["Factory Floor — A Space to Build (Ad)", "Design", "2026-11-20", "AVGEoVcdfJA46P9gX7KZKf", "Marketing & Posters"], ["Manthanam DS–ZR rig concept", "Page", "2026-11-24", "Jirvj2o5ATAUtQXzcH2RLD", "Hot-fire / Nozzle rigs"], ["Bid Pack – Indian Navy Tableau Fabrication (GeM, Chennai)", "Docs", "2026-11-24", "FCT7NrWnqgFW3cfLKxhsSf", "Finance & Quotes"], ["Tool Board B — Hand Tools Layout (6×4 ft)", "Design", "2026-11-24", "EExSfDfcKqaUjbu8Y4LdUH", "Workbench / Electronics"], ["Morning Brief 24 Nov", "Page", "2026-11-24", "RifMWxkA4p53oRQxEqwjvW", "Morning Briefs"], ["Morning Brief, 23 November", "Page", "2026-11-23", "XG3ZTkVqmgtBWHQz9mNTnb", "Morning Briefs"], ["Blacxird Growth Kit – Call Lists, Rate Cards & Workbench Models", "Sheets", "2026-11-22", "XZJWiAJ6Q1HEXzdYTKMTWB", "Marketing & Posters"], ["Blacxird Website Layout", "Design", "2026-11-07", "LhcDAkTyK2dqnF8CqEqUkx", "Website & SEO"], ["Blacxird Amazon Product Range and Listing Data", "Sheets", "2026-11-21", "BQepBZjzWsByQZKxAXuZXr", "Marketing & Posters"], ["Visiting Card — PA. Sabareesh", "Design", "2026-11-21", "TFtCb9C7mMMtW5LcddGDB8", "Marketing & Posters"], ["SMART COOK Concept Sheet A1", "Design", "2026-11-21", "GLjuka8nwNjfDfEadfyhXT", "Concepts & Misc"], ["Blacxird Services & Startup Hub Catalogue", "Design", "2026-11-21", "48u1CUdxfUxrkh4gEjKxZj", "Startup Hub / Makerspace"], ["Morning Brief 21 Nov", "Page", "2026-11-21", "PHcpJLMEMw35NN1omRE8qA", "Morning Briefs"], ["Blacxird Amazon Seller Kit", "Docs", "2026-11-21", "TTAyNMp9N7SJD2tswSPHKB", "Marketing & Posters"], ["Factory Floor No-Capex — LinkedIn Poster", "Design", "2026-11-20", "KDbKyzvv62FXCFimziSmyz", "Marketing & Posters"], ["Factory Floor: A Space to Build (Instagram 4:5)", "Design", "2026-11-20", "Vh3ejqbipQNckGwcRKPnc7", "Marketing & Posters"], ["Blacxird Factory Floor — Instagram Ad", "Design", "2026-11-20", "NjbFt4c2cA4typXP8afTwp", "Marketing & Posters"], ["Factory Floor — Advertising Poster", "Design", "2026-11-20", "Y4gxu9mQJDBivHQC4gytGN", "Marketing & Posters"], ["Badminton Feeder Market Dashboard", "Data", "2026-11-20", "G9acpzm4x3ezcdJURgx3xg", "Concepts & Misc"], ["Machine Enclosure CTA — LinkedIn Poster", "Design", "2026-11-20", "8H4QZZ8973uvWiy6MCzBYX", "Marketing & Posters"], ["Mr. Coach v3.1 Swing & Pan A1 Boards", "Design", "2026-11-20", "2MisjGDYgTLLMPqF72icmt", "Mr. Coach"], ["Mr. Coach v3.2-B Rack Lift Tower A1 Boards", "Design", "2026-11-20", "Y8m76zDDQ7jkQ5xZBQDQDi", "Mr. Coach"], ["Mr. Coach Mechanism Test Rigs: Assembly and Test Procedure", "Docs", "2026-11-20", "RGrxgKubSs6xaoHRYvQJ1k", "Mr. Coach"], ["Blacxird Loop — Instagram Poster", "Design", "2026-11-19", "6ZQaU4JoHfuKkG9z5CczvD", "Marketing & Posters"], ["blacxird.com source code review", "Docs", "2026-11-19", "2oJLcEq9PBaVVZk5FE6mx7", "Website & SEO"], ["SMART COOK Concept", "Page", "2026-11-19", "AzsVa2b9VgXzzDWC4vCsve", "Concepts & Misc"], ["Article 14 Miniature", "Page", "2026-11-19", "Eh7nxchUU1WJS725Mnhiyh", "Scooter / E-mobility"], ["Paws N Need", "Page", "2026-11-19", "FszDwN2f5zJe3hEEvp1bBG", "Concepts & Misc"], ["Mr. Coach Concepts", "Page", "2026-11-19", "JpyHjTBJH2c7z2Ga6tpETU", "Mr. Coach"], ["Mr. Coach v2.4 Simulation", "Page", "2026-11-19", "EaG1QP8TjUyvVTWu8rJeYz", "Mr. Coach"], ["Mr. Coach v2.2 A1 Boards", "Design", "2026-11-15", "UnqzWVDCALFAwDyiCsBCdh", "Mr. Coach"], ["Mr. Coach Prototype 01 — Faults and Change List", "Docs", "2026-11-15", "N2jDjCWzdvLHuRb9rr8aEV", "Mr. Coach"], ["Blacxird 3D Printing — Working Prototypes Poster", "Design", "2026-11-14", "51cF7Lzg2mWdQvzgFqEXCy", "Marketing & Posters"], ["Blacxird On-Site Support Poster", "Design", "2026-11-13", "4oDwv1eZBzLrh5dHkCGWNA", "Marketing & Posters"], ["Bapsule EV Outlet — Quotation", "Docs", "2026-11-11", "WfQWD3td7LaSMvKAFHuLpU", "Bapsule"], ["Blacxird Diwali 2026", "Design", "2026-11-08", "T623HWVvfrMdFrMCij7ftn", "Marketing & Posters"], ["Portable Wind Charger — PDR Rev 0.1", "Docs", "2026-11-07", "22UCoVFLvSytr7tBeQV9Gd", "Wind (VAWT / BWC)"], ["BWC-01 A1 Presentation Boards", "Design", "2026-11-07", "N5EiTvWZAWUCg1jkEJCdXi", "Wind (VAWT / BWC)"], ["BWC-01 Wind Charger Simulator", "Page", "2026-11-07", "33ioS5YPUWZtBRLX7HykPD", "Wind (VAWT / BWC)"], ["TSV-01 Breadboard Build for Beginners", "Docs", "2026-11-04", "CfPZoL8Hrez63JxSfy6FHe", "TSV-01"], ["Article 14 – A1 Presentation Boards", "Design", "2026-11-06", "QHjHwjz63XGHcyFhW4F6EA", "Scooter / E-mobility"], ["Riser Test Rig A1 Boards", "Design", "2026-11-06", "ENDAMdQNhhLMHxXzucfRti", "Hot-fire / Nozzle rigs"], ["Bapsule Café Pod A1 Boards", "Design", "2026-11-06", "CBv1CFGRNQwf5bzNjzVUSe", "Bapsule"], ["VAWT-2000 A1 Presentation Boards", "Design", "2026-11-06", "HoWY942zx4buG8wFycKmkd", "Wind (VAWT / BWC)"], ["TELURE KIT A1 Presentation Boards", "Design", "2026-11-06", "Kz1Soz5QzurUP8oEwT9Uwj", "TELURE KIT"], ["Bapsule Café Pod A1 Boards", "Design", "2026-11-06", "SohfaiFVohgvAFhLpd8Uwe", "Bapsule"], ["TSV-01 Prototype Carousel", "Design", "2026-11-06", "Ccix7b5drg8JKQn9cypPBa", "TSV-01"], ["Mr. Coach A1 Presentation Boards", "Design", "2026-11-06", "QoUcwcAurv6kpNtD3Ay9R3", "Mr. Coach"], ["TSV-01 Presentation Boards", "Design", "2026-11-07", "Ddoo1GA5cLap5recQNivHB", "TSV-01"], ["Mr. Coach A2 Portfolio Sheet", "Design", "2026-11-06", "Gzx22DKt8KtjbjZgvXKizK", "Mr. Coach"], ["Otherwise Yantra Case", "Page", "2026-11-05", "EoFFXvwXrof4w5VYxueG49", "Concepts & Misc"], ["TELURE KIT Concept Model", "Page", "2026-10-27", "XhKpXTedGKcArntP75cdQD", "TELURE KIT"], ["Automobile Prototype Poster — Blacxird", "Design", "2026-11-05", "21S7JdU4XCvE9e24ecS2kg", "Marketing & Posters"], ["TSV-01 Wingtip Wiring", "Page", "2026-11-04", "NQZ5TbnvfTZrzR7mUw5iDL", "TSV-01"], ["Blacxird Food Cart 6×3 – Spec Sheet", "Docs", "2026-11-05", "3uPyXJt4NgXQnkNUJJiwAH", "Concepts & Misc"], ["Blacxird Diwali Offer Poster", "Design", "2026-11-05", "87JKLvWPpZafdn5TryNzHt", "Marketing & Posters"], ["TSV-01 Wingtip Controller", "Page", "2026-11-05", "UbVKfkL2hrDJQqtYcrvbSp", "TSV-01"], ["TSV-01 Wiring and Arduino Build Guide", "Docs", "2026-11-04", "7hXYZF5B2SmKWW563wuras", "TSV-01"], ["TSV-01 Scale Model", "Page", "2026-10-28", "25FsVeMmc4Rvqz3iEFfdk8", "TSV-01"], ["TSV-01 Adaptive Wingtip Rig", "Page", "2026-10-28", "WXbLdbm88hJQ75eK5oifKQ", "TSV-01"], ["Bapsule EV Outlet – 30×50 R2 Rendered", "Design", "2026-11-03", "STUnDdR2cq3UKAJ3NunD8Z", "Bapsule"], ["BX-SB-C2500 CNC Folder", "Page", "2026-11-02", "SSgjLqUsJgrzcjN9GmDwnp", "Concepts & Misc"], ["VAWT-2000/3000 Concept Rig", "Page", "2026-11-02", "PGhTkGfUuK7CXYrToF5ekx", "Wind (VAWT / BWC)"], ["RollCage v5 Manufacturing Film — 50 s Storyboard", "Docs", "2026-11-02", "BLBuVoMuycWbAo21RhxfbK", "Marketing & Posters"], ["Article 14 Concept Vehicle", "Page", "2026-11-01", "7b6QzUDMKagduypw8qBMDY", "Scooter / E-mobility"], ["MiMi Chips Store Preview", "Page", "2026-11-02", "BqxSLXcm8c46pXKKdGcDBd", "Concepts & Misc"], ["VIV Rotating Arm", "Page", "2026-11-01", "9N1eRrXK9R5GgKqj7k5fHy", "Hot-fire / Nozzle rigs"], ["BX-SB-2500 Folding Machine", "Page", "2026-11-01", "UizwqQJfoteWaiJDzF5qWq", "Concepts & Misc"], ["Mr. Coach v1 Build Manual", "Page", "2026-11-02", "XauFD5uEQ36gXAdppm9xic", "Mr. Coach"], ["Blacxird Intern & Employee NDA", "Docs", "2026-11-02", "SswoZHoU1byguMtoMksZrb", "Startup Hub / Makerspace"], ["Mr. Coach v1.1 Bill of Materials", "Docs", "2026-11-02", "KBZR9nZNfEAHupE9rHWxFo", "Mr. Coach"], ["Work Order – Wings Solutions to Blacxird", "Docs", "2026-11-02", "1V42zuzc9WgyjuQNFzjVrn", "Finance & Quotes"], ["Every Part — Carousel Content", "Docs", "2026-11-02", "8Jh8CskqdPdLUavFnk2Gph", "Marketing & Posters"], ["VIV Rig Instagram Cover", "Design", "2026-11-01", "PjgfkenugPeA73tTtX3A6d", "Hot-fire / Nozzle rigs"], ["VIV Rig Cover", "Design", "2026-11-01", "CnpQxiRnYHXSpBD19aKuKG", "Hot-fire / Nozzle rigs"], ["Blacxird Client Workboard", "Page", "2026-10-31", "GA48nB68eqQR6EpTYLEyXj", "Concepts & Misc"], ["FS-01 Filament Stand", "Page", "2026-10-31", "2BPaY2dRpahhXmfmmT2t7Z", "Concepts & Misc"], ["TSV-01 Adaptive Wingtip Rig", "Page", "2026-10-28", "LXM9QePvVaqwzNYxTpUd5U", "TSV-01"], ["Workbench Requirement Simulation", "Page", "2026-10-28", "59YhzmBvdcdQaqzBDEnsqC", "Workbench / Electronics"], ["FANTAIL — Kirigami Monsoon Mudguard", "Docs", "2026-10-30", "4fULKtZF8AMJVcf2hrDw7D", "Concepts & Misc"], ["Mr. Coach Basic v1 Parts", "Page", "2026-10-30", "N25KanrvWG8WZBnmJK24Ke", "Mr. Coach"], ["Mr. Coach v1 Concept", "Page", "2026-10-27", "1AgATHYuucCaFwVLnW2U6o", "Mr. Coach"], ["TELURE KIT — Feasibility & Prototype Proposal", "Docs", "2026-10-21", "9st5mTNn6aisSz6Zx6S4ot", "TELURE KIT"], ["Mr. Coach Build Guide: Basic, Mid-Level, Advanced", "Docs", "2026-10-30", "WZSvmkrMGPNrky71tVVnvM", "Mr. Coach"], ["Bicycle Mudguard Concept", "Slides", "2026-10-30", "1UuXELkRiNeaBKEK8VhoHe", "Concepts & Misc"], ["Mr. Coach Commercial Prototype v1 Commission", "Docs", "2026-10-26", "1mcuNES7iDvTKyouqKnZKW", "Mr. Coach"], ["Spatio Forklift Simulator Rig", "Page", "2026-10-28", "6FQujU3aFWoTCJFsNpXRj7", "Concepts & Misc"], ["Bapsule Café Pod Fit-out", "Page", "2026-10-28", "KaNitaZL4SYC6HZxSd78YA", "Bapsule"], ["Bicycle Mudguard Concept", "Page", "2026-10-28", "4FCzfNaQNkLNqHDcFsyaHB", "Concepts & Misc"], ["Bapsule EV Canopy Concepts", "Design", "2026-10-28", "Xo7xeXvGFufWto8fzv5oSJ", "Bapsule"], ["Quotation — Flower Knotting Machine Concept Model", "Docs", "2026-10-28", "LMhX76j5ewaSJ6H12rGWGR", "Finance & Quotes"], ["Quotation — Flower Knotting Machine V1 Prototype", "Docs", "2026-10-28", "QtQhu3LMSQqWPfYhrNPBQR", "Finance & Quotes"], ["Bapsule EV Outlet Canopy", "Page", "2026-10-28", "7yGZEDXoKhAbRnqu3358k1", "Bapsule"], ["Bapsule EV Canopy – Working Drawings", "Design", "2026-10-28", "T5oCLmcp67DctwQvY9zguW", "Bapsule"], ["Rockrider Mudguard Concepts", "Design", "2026-10-27", "KHvrSM1sRCV3z7dmdYXQJ8", "Concepts & Misc"], ["Virutcham Façade Model", "Page", "2026-10-27", "Kyp48gnSXGiB7oUwkpkqJC", "Concepts & Misc"], ["Flower Knotting Machine Concept", "Page", "2026-10-27", "R3X5MyX5fEvRD26GJu1uDs", "Concepts & Misc"], ["Quotation — Steel Post Pallet 1880 × 1250 × 1120", "Docs", "2026-10-26", "EHHF5Nw3yab27hUZzyM2hG", "Finance & Quotes"], ["Flower Knotting Machine — Competitor & Market Analysis", "Docs", "2026-10-26", "4XMrcsAGfxqMAe7UQmH4wD", "Concepts & Misc"], ["Flower Knotting Machine — Competitor & Landscape Study", "Docs", "2026-10-26", "LXGJQwLF95tR8KRnCrBUzB", "Concepts & Misc"], ["Turnkey Product Development Rate Card", "Docs", "2026-10-25", "YE4PD8461LafpExri2wc7r", "Marketing & Posters"], ["Virutcham Hospital Façade — Case Study", "Docs", "2026-10-24", "KYA7WHGk57GbrNUEMLAbVv", "Concepts & Misc"], ["Mudguard Redesign — Brief & Concepts", "Slides", "2026-10-22", "YRnp6imzHXtVuiK3qbd7py", "Concepts & Misc"], ["Inceptarc Electronics Workbench — Engineering Design Proposal", "Docs", "2026-09-30", "MiTgPQ8HynPYhqvo5Wv96q", "Workbench / Electronics"], ["Stepper Motor Specification – Rotary Test Rig", "Docs", "2026-10-20", "XhZe8fdBttzAmVFvo6QMsB", "Hot-fire / Nozzle rigs"], ["Electronics Workbench — Equipment Placement Specification", "Docs", "2026-10-21", "CSaDRx8XrKvT51YrYj4V9x", "Workbench / Electronics"], ["TELURE KIT – Feasibility & Design Brief", "Docs", "2026-10-21", "Sn6t6a6uyxg6MBLbas77sK", "TELURE KIT"], ["Dynamech Letterheads", "Design", "2026-10-21", "FEDajdfeGf9dmzfJUQSYC7", "Marketing & Posters"], ["MOU — Execution Partnership: Blacxird Industries × DOT School of Design", "Docs", "2026-10-21", "JXDHyu4K3TVLpEosQ3oAGS", "Startup Hub / Makerspace"], ["Bapsule Homepage Preview", "Page", "2026-10-16", "WQ7M7smqVMjD6Q2id55P85", "Bapsule"], ["Bapsule Website Preview", "Page", "2026-10-16", "8WcZbMRaVCNK3bmKZ8GxPG", "Bapsule"], ["Mudguard direction: flat to rigid", "Slides", "2026-10-15", "U6DkgHtZMhMiBqF3AmH5Nz", "Concepts & Misc"], ["Blacxird Demo Video — Shot List and Script", "Docs", "2026-10-13", "VAjGtj4JtEmbqwrVsZwJPu", "Marketing & Posters"], ["Blacxird Industries — Project Case Studies", "Docs", "2026-10-13", "5QZemwiEhrn4ymFPxLA2KG", "Concepts & Misc"], ["Preschool Tables — Quote, BOM & RFQ", "Docs", "2026-10-12", "D3BfwTq2raJX2EhNTbertQ", "Finance & Quotes"], ["RFQ – Rotary Test Rig (QT-000005)", "Docs", "2026-10-12", "Gky3Scd3j8XXE8yUN2f5L3", "Hot-fire / Nozzle rigs"], ["MOU — Blacxird Makerspace × DOT School of Design", "Docs", "2026-10-09", "Mx2pibZ6DpJto3W1YGA64W", "Startup Hub / Makerspace"], ["Blacxird E-Bicycle — Prototype 1 Project Charter (Rev A)", "Docs", "2026-10-08", "BRNsjzdNpPK5hDKnu5X258", "Scooter / E-mobility"], ["Coin Machine Prototype — End-to-End Cost Estimate", "Docs", "2026-10-08", "7sVEjkiYvh3ztiY2m3R6P4", "Finance & Quotes"], ["Coin Machine Mood Board", "Design", "2026-10-08", "CzSdCfZkRkTiudrw8hJCiR", "Concepts & Misc"], ["Blacxird Makerspace – Student Membership Sign-Up", "Docs", "2026-10-08", "61dy2NVQWZLf1zCwtwJL5n", "Startup Hub / Makerspace"], ["Board Resolution – Google Pay for Business", "Docs", "2026-10-04", "4f2aHboMZ7ehLTjo3RuxnW", "Startup Hub / Makerspace"], ["Bapsule Pod Design Brief", "Design", "2026-10-05", "CNGNKFRta2suFU2aw1LtPE", "Bapsule"], ["Visibility Fix – Work Order for Rethisha", "Docs", "2026-10-04", "9xMJAXCoeeFxybw6B4ohUK", "Website & SEO"], ["BAPSULE Mobile Pod — Industrial Design Brief", "Docs", "2026-10-03", "S659ycn2HNpnvdKbe8aABn", "Bapsule"], ["BAPSULE EV Outlet ₹15L Instagram Poster", "Design", "2026-10-04", "UMXy7VdFoM5eMBSiEqj87c", "Bapsule"], ["blacxird.com — Site Copy Rewrite", "Docs", "2026-10-04", "Xn6ej594yH7BPCMpVp4Wv5", "Website & SEO"], ["Blacxird Industries — DPIIT Startup Recognition Kit", "Docs", "2026-10-04", "3eMkVK1iZeMUSHHYeBaWEw", "Startup Hub / Makerspace"], ["Blacxird Industries — DPIIT Pitch Deck", "Slides", "2026-10-14", "1NnnCssE41reRwR6nfmgfX", "Startup Hub / Makerspace"], ["Blacxird Makerspace — Schools & Colleges Programme Brief", "Docs", "2026-10-03", "4AfhAL3TADpiYh6f9aDRsV", "Startup Hub / Makerspace"], ["Blacxird Industries HF Page", "Page", "2026-09-30", "PHp6viTBbF1JuaPHPqjaKi", "Website & SEO"], ["Blacxird Electronic Workbench — Industrial Design Reference, Rev C", "Docs", "2026-10-01", "583uJGgEfBLoDfVwAsLFRV", "Workbench / Electronics"], ["Electronics Workbench — Literature Study A1", "Design", "2026-09-30", "Y3wqTWtgQdvjz38j7yfsMD", "Workbench / Electronics"], ["Electronics Workbench — Industrial Design Description", "Docs", "2026-09-28", "PW1ueVi4pEWSsMzwPFpLtS", "Workbench / Electronics"], ["Blacxird 404 Page", "Page", "2026-09-28", "8oVHUAhE58LaHoZMPuAbZC", "Website & SEO"], ["BLACXIRD Makerspace Registration", "Page", "2026-09-27", "8GFuk3QT65mEKKSUqdy1yV", "Website & SEO"], ["Access Tiers — Launch Offer Preview", "Page", "2026-09-26", "FoiZiogd2rf17vbVzkQFZq", "Website & SEO"], ["Blacxird — Homepage preview (SEO fixed)", "Page", "2026-09-25", "NmoktKAG1bgjsccp9wRpYr", "Website & SEO"], ["Blacxird — About page preview (SEO fixed)", "Page", "2026-09-25", "MYh6mqXW4Zb6xHjWN1LGTe", "Website & SEO"], ["Vattakottai Fort Proposal — Blacxird Industries", "Slides", "2026-09-25", "R7eE6nz7Bsa8KfY5KJkaYG", "Finance & Quotes"], ["Vattakottai Fort — Smart Green Tourism Destination · Proposal", "Slides", "2026-09-24", "7x773vtSJmLAYwzuDSWsQQ", "Finance & Quotes"], ["Vattakottai Fort Tender Proposal", "Slides", "2026-09-22", "WKzA3GqVBnCyZG76wETPNd", "Finance & Quotes"], ["Blacxird EV Outlet Quotation", "Page", "2026-09-22", "7NsJtsQpYg2RZgddgLh3BX", "Finance & Quotes"], ["MiMi Chips — Hero Concept: Split Layout", "Page", "2026-09-16", "7ozKnrAGLKnLCt7U26v7gY", "Concepts & Misc"], ["MiMi Chips", "Page", "2026-09-16", "K8sRRF6ZnQKmVWPuD9CNmb", "Concepts & Misc"], ["Factory Jarvis", "Page", "2026-08-23", "T8hQe2oB6eVF6zRVUt61vy", "Concepts & Misc"]]</script>
+<script>
+(function(){
+const CAT=JSON.parse(document.getElementById('catalog').textContent).map(r=>({title:r[0],type:r[1],date:r[2],id:r[3],proj:r[4]}));
+const BASE='https://claude.ai/artifact/';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const projects=[...new Set(CAT.map(a=>a.proj))].sort((a,b)=>CAT.filter(x=>x.proj===b).length-CAT.filter(x=>x.proj===a).length);
+$('nArt').textContent=CAT.length;$('nProj').textContent=projects.length;
+
+/* ---------- library ---------- */
+let activeProj=null;
+function renderChips(){
+  const c=$('chips');c.textContent='';
+  const mk=(label,val)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=label;b.setAttribute('aria-pressed',String(activeProj===val));b.onclick=()=>{activeProj=val;renderChips();renderList();};c.appendChild(b);};
+  mk('All '+CAT.length,null);
+  projects.forEach(p=>mk(p+' '+CAT.filter(a=>a.proj===p).length,p));
+}
+function renderList(){
+  const q=$('q').value.trim().toLowerCase();const L=$('list');L.textContent='';
+  const rows=CAT.filter(a=>(!activeProj||a.proj===activeProj)&&(!q||(a.title+' '+a.proj+' '+a.type).toLowerCase().includes(q)));
+  if(!rows.length){const d=document.createElement('div');d.className='empty';d.textContent='No artifact matches that search.';L.appendChild(d);return;}
+  rows.forEach(a=>{const e=document.createElement('a');e.className='item';e.href=BASE+a.id;e.target='_blank';e.rel='noopener';
+    const t=document.createElement('b');t.className='t';t.textContent=a.title;const m=document.createElement('span');m.textContent=a.type+' · '+a.date+' · '+a.proj;
+    e.append(t,m);L.appendChild(e);});
+}
+$('q').addEventListener('input',renderList);
+$('libBtn').onclick=()=>$('side').classList.toggle('open');
+renderChips();renderList();
+
+/* ---------- memory store (db when available, else this browser) ---------- */
+const LS='jarvis-blacxird-v1';
+let mem={notes:[],history:[]};let docRef=null;
+function lsLoad(){try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&Array.isArray(v.notes))mem=v;}catch(e){}}
+async function init(){
+  lsLoad();
+  try{
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(db&&user){const id=await user.id();docRef=db.collection('data/users/'+id).doc('jarvis');
+      const snap=await Promise.race([docRef.get(),new Promise(r=>setTimeout(()=>r(null),10000))]);
+      const v=snap&&(snap.data?snap.data():snap);
+      if(v&&Array.isArray(v.notes)){mem={notes:v.notes,history:Array.isArray(v.history)?v.history:[]};}
+      else if(mem.notes.length||mem.history.length){await docRef.set(mem);}
+    }
+  }catch(e){docRef=null;}
+  $('nMem').textContent=mem.notes.length;
+  mem.history.forEach(m=>addMsg(m.role==='user'?'user':'jarvis',m.content,false));
+  welcome();
+}
+let saveT=null;
+function save(){
+  $('nMem').textContent=mem.notes.length;
+  mem.history=mem.history.slice(-40);
+  try{localStorage.setItem(LS,JSON.stringify(mem));}catch(e){}
+  clearTimeout(saveT);saveT=setTimeout(async()=>{if(docRef){try{await docRef.set({notes:mem.notes,history:mem.history});}catch(e){}}},600);
+}
+
+/* ---------- chat UI ---------- */
+function md(s){
+  let h=esc(s);
+  h=h.replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  h=h.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  const out=[];let list=null;
+  h.split('\n').forEach(line=>{
+    const m=line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
+    if(m){if(!list){list=/^\s*\d+\./.test(line)?'ol':'ul';out.push('<'+list+'>');}out.push('<li>'+m[1]+'</li>');}
+    else{if(list){out.push('</'+list+'>');list=null;}if(line.trim())out.push('<p>'+line+'</p>');}
+  });
+  if(list)out.push('</'+list+'>');
+  return out.join('');
+}
+function addMsg(who,text,scroll=true){
+  const w=document.createElement('div');w.className='msg '+who;
+  const l=document.createElement('div');l.className='who';l.textContent=who==='user'?'Blacxird':'Jarvis';
+  const b=document.createElement('div');b.className='bubble';
+  if(who==='user')b.textContent=text;else b.innerHTML=md(text);
+  w.append(l,b);$('log').appendChild(w);if(scroll)$('log').scrollTop=1e9;return b;
+}
+function welcome(){
+  const log=$('log');
+  const b=addMsg('jarvis',`Good day, Blacxird. I have all **${CAT.length} artifacts** indexed across ${projects.length} projects, from Mr. Coach and TELURE KIT to the new website and the Morning Briefs. I know titles, types, dates and project groups, and I keep a memory you can add to. What do you need?`,false);
+  const s=document.createElement('div');s.className='sugs';
+  ['Where is the latest Morning Brief?','Everything we have for Bapsule','List all quotations and BOMs','Which Mr. Coach version is newest?','Remember that '].forEach(t=>{
+    const x=document.createElement('button');x.type='button';x.className='sug';x.textContent=t.trim()+(t.endsWith(' ')?'…':'');
+    x.onclick=()=>{$('in').value=t;$('in').focus();if(!t.endsWith(' '))$('f').requestSubmit();};s.appendChild(x);});
+  log.appendChild(s);
+}
+
+/* ---------- Jarvis brain ---------- */
+function find(query){
+  const toks=String(query).toLowerCase().split(/[^a-z0-9.\-]+/).filter(x=>x.length>1);
+  return CAT.map(a=>{const h=(a.title+' '+a.proj+' '+a.type).toLowerCase();let s=0;toks.forEach(t=>{if(h.includes(t))s+=a.title.toLowerCase().includes(t)?2:1;});return [s,a];})
+    .filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]||b[1].date.localeCompare(a[1].date)).slice(0,25)
+    .map(x=>({title:x[1].title,type:x[1].type,date:x[1].date,project:x[1].proj,url:BASE+x[1].id}));
+}
+function system(){
+  const lines=CAT.map(a=>`${a.id}|${a.title}|${a.type}|${a.date}|${a.proj}`).join('\n');
+  const notes=mem.notes.length?mem.notes.map((n,i)=>`${i+1}. ${n}`).join('\n'):'(none yet)';
+  return `You are JARVIS, the personal assistant of Blacxird (Blacxird Industries: a Tamil Nadu prototyping, product-development and makerspace startup). Address the user as "Blacxird". Be concise, direct and a little dry; no fluff.
+Today is ${new Date().toISOString().slice(0,10)}.
+
+You hold the master index of every artifact Blacxird has published. You know ONLY each artifact's title, type, date (last updated) and project group, not its contents. If asked what is inside one, say so plainly, point to its link, and offer what the title implies without inventing details such as prices or specs.
+Link every artifact you mention as a markdown link: [title](https://claude.ai/artifact/<id>). Use the id from the index. Group long answers by project and put newest first.
+For lookups prefer calling find_artifacts, then answer from its results. Use remember when Blacxird asks you to remember something or states a lasting fact or preference; use forget to delete a note by its number.
+
+SAVED MEMORY NOTES:
+${notes}
+
+ARTIFACT INDEX (id|title|type|date|project):
+${lines}`;
+}
+const tools=[
+ {name:'find_artifacts',description:'Search the artifact index by keywords. Returns up to 25 matches with url, newest first among equals.',inputSchema:{type:'object',properties:{query:{type:'string'}},required:['query']},execute:async i=>find(i.query)},
+ {name:'remember',description:'Save one durable fact or preference about Blacxird, their projects or decisions.',inputSchema:{type:'object',properties:{note:{type:'string'}},required:['note']},execute:async i=>{const n=String(i.note||'').trim().slice(0,400);if(!n)throw new Error('empty note');mem.notes.push(n);save();toolNote('Remembered: '+n);return {saved:true,count:mem.notes.length};}},
+ {name:'forget',description:'Delete a saved memory note by its 1-based number.',inputSchema:{type:'object',properties:{number:{type:'integer'}},required:['number']},execute:async i=>{const k=(i.number|0)-1;if(k<0||k>=mem.notes.length)throw new Error('no such note');const [r]=mem.notes.splice(k,1);save();toolNote('Forgot: '+r);return {removed:r};}}
+];
+let curBubble=null;
+function toolNote(t){if(!curBubble)return;const d=document.createElement('div');d.className='tool';d.textContent='✓ '+t;curBubble.parentNode.appendChild(d);}
+
+let busy=false;
+async function ask(text){
+  if(busy)return;busy=true;$('go').disabled=true;
+  addMsg('user',text);mem.history.push({role:'user',content:text});
+  const b=addMsg('jarvis','');b.innerHTML='<span class="dots">Thinking</span>';curBubble=b;
+  try{
+    const sample=await claude.use('sample');
+    if(!sample)throw {code:'unavailable'};
+    const msgs=mem.history.slice(-14).map(m=>({role:m.role,content:m.content}));
+    const r=await sample(msgs,{cache:false,tools,modelTier:'default',onText:({text:t})=>{b.innerHTML=md(t);$('log').scrollTop=1e9;}});
+    const out=(r&&r.text)||'';
+    b.innerHTML=md(out||'Done.');
+    mem.history.push({role:'assistant',content:out||'Done.'});
+  }catch(e){
+    const code=e&&e.code;
+    b.textContent=code==='rate_limited'?'I am being rate limited. Give me a minute, then ask again.':code==='not_granted'||code==='unavailable'?'I can only think when this page runs inside Claude with the Ask Claude permission granted. The library on the left still works.':'Something went wrong on my side: '+((e&&e.message)||'unknown error')+'. Ask again.';
+    mem.history.pop();
+  }
+  save();busy=false;$('go').disabled=false;curBubble=null;$('in').focus();
+}
+$('f').addEventListener('submit',e=>{e.preventDefault();const v=$('in').value.trim();if(!v)return;$('in').value='';$('in').style.height='auto';ask(v);});
+$('in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('f').requestSubmit();}});
+$('in').addEventListener('input',()=>{const t=$('in');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,140)+'px';});
+$('clearBtn').onclick=()=>{mem.history=[];save();$('log').textContent='';welcome();};
+function showMem(){const u=$('memList');u.textContent='';if(!mem.notes.length){const li=document.createElement('li');li.textContent='Nothing saved yet. Tell me “remember that…”.';u.appendChild(li);}
+  mem.notes.forEach((n,i)=>{const li=document.createElement('li');li.className='row';const s=document.createElement('span');s.textContent=(i+1)+'. '+n;const x=document.createElement('button');x.type='button';x.className='x';x.textContent='Forget';x.onclick=()=>{mem.notes.splice(i,1);save();showMem();};li.append(s,x);u.appendChild(li);});}
+$('memBtn').onclick=()=>{showMem();$('memDlg').showModal();};
+$('memClose').onclick=()=>$('memDlg').close();
+init();
+})();
+</script>
+</body>
+</html>
