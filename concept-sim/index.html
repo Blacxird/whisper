@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Concept Sim">
 <meta name="theme-color" content="#007aff">
-<title>Get Concept Simulation</title>
+<title>xCS.v1</title>
 <style>
 /* Layout idea: iOS-style two panes. Left = chat where you describe an idea and attach a sketch. Right = workspace with 3D model (assembled, exploded, anatomy, 360), requirement, working principle and BOM. */
 :root{
@@ -142,7 +142,7 @@ input[type=number]{width:84px}
 <body>
 <header>
   <div class="mark" aria-hidden="true"><i></i></div>
-  <div><h1>Get Concept Simulation</h1><div class="sub" id="sub">Describe an idea or attach a sketch. Get a 3D model, working principle and BOM.</div></div>
+  <div><h1>xCS.v1</h1><div class="sub" id="sub">Describe an idea or attach a sketch. Get a 3D model, working principle and BOM.</div></div>
   <div class="hbtns"><button class="pill" id="memBtn" type="button">My simulations</button></div>
 </header>
 <main>
@@ -226,7 +226,7 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}dt{c
 <div class="bar" role="group" aria-label="View mode"><button data-m="assembled" aria-pressed="true">Assembled</button><button data-m="exploded" aria-pressed="false">Exploded</button><button data-m="anatomy" aria-pressed="false">Anatomy</button><button data-m="spin" aria-pressed="false">360 spin</button><label style="display:flex;gap:8px;align-items:center;flex:1">Explode<input id="ex" type="range" min="0" max="1" step="0.01" value="0"></label></div>
 <div id="req"></div><div class="card"><h2>How it works</h2><ol id="prin"></ol></div>
 <div class="card"><h2>Bill of materials</h2><div class="scroll"><table id="bom"></table></div><p class="note">Rough concept-stage estimates in Indian rupees, not quotes.</p></div>
-<p class="note">Made with Get Concept Simulation. Concept geometry only, not a CAD design.</p>
+<p class="note">Made with xCS.v1. Concept geometry only, not a CAD design.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>
 <script>
@@ -651,7 +651,7 @@ async function plate3mf(pl,title){
   const ids=new Map();let n=0,res=[],items=[];
   pl.items.forEach(it=>{let id=ids.get(it.a);if(!id){id=++n;ids.set(it.a,id);res.push('<object id="'+id+'" name="'+xe(it.p.name)+'" type="model">'+meshXml(zUp(it.a,0,0))+'</object>');}
     items.push('<item objectid="'+id+'" transform="1 0 0 0 1 0 0 0 1 '+(X.plan.mg+it.x+it.w/2).toFixed(3)+' '+(X.plan.mg+it.y+it.d/2).toFixed(3)+' 0"/>');});
-  const xml='<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">'+xe(title)+'</metadata><metadata name="Application">Get Concept Simulation</metadata><resources>'+res.join('')+'</resources><build>'+items.join('')+'</build></model>';
+  const xml='<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">'+xe(title)+'</metadata><metadata name="Application">xCS.v1</metadata><resources>'+res.join('')+'</resources><build>'+items.join('')+'</build></model>';
   const z=new JSZip();
   z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>');
   z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>');
@@ -679,7 +679,7 @@ async function printBundle(){
   }catch(e){st.textContent='Could not build the print files: '+(e&&e.message||'error');}}
 async function cadBundle(){
   const st=$('expStatus'),rec=X.rec,spec=rec.spec;st.textContent='Building model files…';
-  try{const k=X.longest/asmExtent(spec),obj=['# '+rec.name+' (mm, y-up). Exported by Get Concept Simulation','mtllib model.mtl'],mtl=[],tris=[];let base=0;
+  try{const k=X.longest/asmExtent(spec),obj=['# '+rec.name+' (mm, y-up). Exported by xCS.v1','mtllib model.mtl'],mtl=[],tris=[];let base=0;
     spec.parts.forEach((p,i)=>{const g=geo(p);g.rotateX(p.rot[0]*Math.PI/180);g.rotateY(p.rot[1]*Math.PI/180);g.rotateZ(p.rot[2]*Math.PI/180);g.translate(p.pos[0],p.pos[1],p.pos[2]);g.scale(k,k,k);
       const a=triArr(g);g.dispose();tris.push(zUp(a,0,0));
       obj.push('o '+slug(p.name)+'-'+(i+1),'usemtl m'+(i+1));
